@@ -1,0 +1,48 @@
+{
+  "generator": "Built-in image_gen",
+  "promptPrefix": "Generate one original full-bleed chat background image for EduNexus. ",
+  "promptSuffix": " No borders, no collage, no layout, no UI, no letters, no logo, no watermark. The asset should feel like a carefully curated premium messaging-app wallpaper. Produce a single complete wallpaper.",
+  "purpose": "Original messaging wallpaper artwork; generated sources preserved outside the repository.",
+  "assets": [
+    {
+      "id": "deep-sea",
+      "file": "deep-sea.webp",
+      "prompt": "Photorealistic aerial view looking straight down at richly textured turquoise ocean water, tiny distant white seabirds gliding over the sea, gently varied cyan teal and deep turquoise ripples, no coastline, no boats, no people, full-frame sea. Calm premium phone chat wallpaper, portrait 2:3 composition."
+    },
+    {
+      "id": "midnight-clouds",
+      "file": "midnight-clouds.webp",
+      "prompt": "Photorealistic serene dark blue starry night sky surrounded at the bottom and sides by softly lit silver-gray cumulus clouds, open atmospheric deep teal-blue center with fine stars, cinematic natural clouds, dreamy calm night chat wallpaper. Portrait 2:3, not a landscape with horizon."
+    },
+    {
+      "id": "blue-nebula",
+      "file": "blue-nebula.webp",
+      "prompt": "Deep moody teal and midnight blue nebula clouds drifting in dark space, luminous cyan gas near upper right, velvety nearly black center and bottom, subtle tiny stars, richly textured photographic astronomy art, atmospheric premium chat wallpaper. Portrait 2:3."
+    },
+    {
+      "id": "rose-tide",
+      "file": "rose-tide.webp",
+      "prompt": "Dreamlike photorealistic quiet tropical coast where a pale pink sand ribbon winds through crystal turquoise shallows, blue sky and fluffy far-off white clouds, pastel pink shoreline curving from bottom left into distance, no people or buildings. Soft surreal premium phone wallpaper. Portrait 2:3."
+    },
+    {
+      "id": "pink-pals",
+      "file": "pink-pals.webp",
+      "prompt": "A seamless-looking cute dense all-over pattern of soft round pale pink piglet faces and sleepy little pig bodies, overlapping like plush marshmallows on a very light blush background. Delicate dusty pink hand-drawn outlines, tiny dot eyes, understated peach noses, warm kawaii stationery illustration. Flat 2D pattern fills entire portrait frame 2:3, no gaps or text."
+    },
+    {
+      "id": "cloud-nine",
+      "file": "cloud-nine.webp",
+      "prompt": "Beautiful photorealistic soft puffy white summer clouds drifting in a powder blue sky, delicate sunlight, calm airy vast open sky. Full-frame clouds and sky with no ground, no objects, understated detail to sit behind chat messages. Premium portrait 2:3 wallpaper."
+    },
+    {
+      "id": "forest-hush",
+      "file": "forest-hush.webp",
+      "prompt": "Photorealistic dreamy deep emerald pine forest in gentle mist, layered evergreen tree silhouettes, atmospheric distant mountain forest, dark moody green and jade, soft diffused dawn light with quiet center. No people or cabins, portrait 2:3 chat wallpaper."
+    },
+    {
+      "id": "lavender-peaks",
+      "file": "lavender-peaks.webp",
+      "prompt": "Photorealistic dreamy lavender blue mountain ranges fading into dawn mist, subtle lilac and blush sky, beautifully layered peaks, gentle light and fine atmospheric texture, premium serene portrait 2:3 chat wallpaper, no buildings or people."
+    }
+  ]
+}

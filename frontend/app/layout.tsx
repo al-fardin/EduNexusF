@@ -24,6 +24,7 @@ import {ErrorMonitorProvider} from "@/providers/error-monitor-provider";
 import {ReleaseGuide} from "@/components/settings/release-guide";
 import { ActionDialogHost } from "@/components/ui/action-dialog-host";
 import "./code-studio.css";
+import "./messaging-studio.css";
 
 export const viewport: Viewport = {
   width: "device-width",

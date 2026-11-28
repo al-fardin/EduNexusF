@@ -17,8 +17,8 @@ export type Conversation = {
   unread: number;
   muted_until?: string | null;
 };
-export type ChatTheme =
-  "violet" | "lavender" | "ocean" | "sage" | "rose" | "midnight";
+import type { ChatTheme } from "@/lib/chat-themes";
+export type { ChatTheme } from "@/lib/chat-themes";
 export type MessagingSettings = {
   role: "teacher" | "student";
   can_send: boolean;

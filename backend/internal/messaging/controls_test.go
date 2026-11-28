@@ -9,6 +9,7 @@ import (
 	"io"
 	"mime/multipart"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -85,6 +86,17 @@ func TestThemesPermissionsAndAttachments(t *testing.T) {
 	}
 	call(f.Outsider, "PUT", path+"/theme", fiber.Map{"theme": "sage"}, 403)
 	call(f.Student, "PUT", path+"/theme", fiber.Map{"theme": "unavailable"}, 400)
+	for _, theme := range strings.Fields("violet lavender ocean sage rose midnight deep-sea cloud-nine midnight-clouds blue-nebula rose-tide pink-pals forest-hush lavender-peaks little-thoughts after-hours study-club neon-notes botanical-ink candy-hearts coffee-break paper-planes music-room moon-cats citrus-grove tidal-sketch sketchbook city-lights soft-orbits daydream") {
+		call(f.Student, "PUT", base+"/theme", fiber.Map{"theme": theme}, 200)
+		if call(f.Teacher, "GET", base+"/settings", nil, 200)["theme"] != theme {
+			t.Fatalf("class wallpaper %s not shared", theme)
+		}
+		call(f.Teacher, "PUT", path+"/theme", fiber.Map{"theme": theme}, 200)
+		if call(f.Student, "GET", path+"/theme", nil, 200)["theme"] != theme {
+			t.Fatalf("conversation wallpaper %s not shared", theme)
+		}
+	}
+	call(f.Student, "PUT", path+"/theme", fiber.Map{"theme": "https://example.invalid/track.png"}, 400)
 	call(f.Student, "PUT", path+"/theme", fiber.Map{"theme": ""}, 200)
 	if call(f.Student, "GET", path+"/theme", nil, 200)["theme"] != "" {
 		t.Fatal("conversation did not restore class theme")

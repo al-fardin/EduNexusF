@@ -1,7 +1,7 @@
 "use client";
 
 import { LoadingIcon, LoadingIndicator } from "@/components/ui/loading-indicator";
-import {Fragment} from "react";
+import {Fragment, useEffect} from "react";
 import {ConversationPins} from "./conversation-tools";
 import { sendTyping } from "@/store/realtime-store";
 import { MessageActions } from "./message-actions";
@@ -20,7 +20,8 @@ import { MessageReactions } from "@/components/messaging/message-reactions";
 import { MessageFile } from "@/components/messaging/message-file";
 import { examError } from "@/services/exams";
 import { useChatThread } from "./use-chat-thread";
-import { initials } from "./message-utils";
+import { initials, messageDayLabel } from "./message-utils";
+import { chatThemeStyle } from "@/lib/chat-themes";
 
 export function ChatThread({
   classId,
@@ -78,11 +79,18 @@ export function ChatThread({
     send,
   } = useChatThread(classId, thread);
 
+  useEffect(()=>{
+    const resize=()=>{const field=textarea.current;if(!field)return;field.style.height="auto";field.style.height=`${Math.min(field.scrollHeight,130)}px`;};
+    resize();window.addEventListener("resize",resize);
+    return ()=>window.removeEventListener("resize",resize);
+  },[draft,textarea]);
+
   return (
     <section
       className="en-message-thread"
       aria-label="Conversation"
       data-chat-theme={override.data?.theme || settings.data?.theme || "violet"}
+      style={chatThemeStyle(override.data?.theme || settings.data?.theme || "violet")}
     >
       <header>
         <button
@@ -95,12 +103,12 @@ export function ChatThread({
         <span className="en-avatar">
           {initials(peer?.name ?? "Conversation")}
         </span>
-        <div>
+        <div className="en-chat-peer-heading">
           <h2>{peer?.name ?? "Conversation"}</h2>
           <p>{classroomName}</p>
         </div>
         <CallButtons thread={thread} disabled={!canSend || !peer} />
-        <MessageSearch
+        <div className="en-chat-header-tools"><MessageSearch
           classId={classId}
           thread={thread}
           canSend={canSend}
@@ -111,6 +119,7 @@ export function ChatThread({
           thread={thread}
           peerId={peer?.role === "student" ? peer.peer_id : undefined}
         />
+        </div>
       </header>
       <ConversationPins pins={pins.data??[]}/>
       <StarredMessages
@@ -155,7 +164,8 @@ export function ChatThread({
               Start a conversation with {peer?.name ?? "this class member"}.
             </p>
           ) : (
-            messages.map((m) => (<Fragment key={m.id}>
+            messages.map((m,index) => (<Fragment key={m.id}>
+              {(index===0||new Date(m.created_at).toDateString()!==new Date(messages[index-1].created_at).toDateString())&&<div className="en-chat-day">{messageDayLabel(m.created_at)}</div>}
               {m.id===firstUnread&&<div className="en-unread-divider" role="separator" aria-label="Unread messages"><span>Unread messages</span></div>}
               <MessageActions
                 key={m.id}
@@ -197,10 +207,8 @@ export function ChatThread({
                     {m.body}
                   </p>
                 )}
-                <time dateTime={m.created_at}>
+                <time dateTime={m.created_at} title={new Date(m.created_at).toLocaleString()}>
                   {new Date(m.created_at).toLocaleString(undefined, {
-                    month: "short",
-                    day: "numeric",
                     hour: "numeric",
                     minute: "2-digit",
                   })}
@@ -411,7 +419,7 @@ export function ChatThread({
           aria-label="Message"
           placeholder="Write a message…"
           maxLength={4000}
-          rows={2}
+          rows={1}
           value={draft}
           disabled={busy || query.isError || !canSend || !!voiceDuration}
           onChange={(e) => {

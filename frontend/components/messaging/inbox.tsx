@@ -23,6 +23,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { initials } from "./message-utils";
+import { chatThemeStyle } from "@/lib/chat-themes";
 
 export function Inbox() {
   const connected = useRealtimeStore((s) => s.connected);
@@ -63,6 +64,7 @@ export function Inbox() {
     enabled: !!classId && newChat,
   });
   function navigate(id: string, thread?: string) {
+    if(id!==classId){setInboxSearch("");setOnlyUnread(false);}
     const params = new URLSearchParams();
     if (id) params.set("class", id);
     if (thread) params.set("thread", thread);
@@ -95,16 +97,18 @@ export function Inbox() {
       <header className="en-inbox-heading">
         <div>
           <h1>Messages</h1>
-          <p>Conversations with your class teachers and students.</p>
+          <span className="en-inbox-class-count">{classes.data?.length??0} class inboxes</span>
         </div>
       </header>
       <div
         className="en-messaging-layout"
         data-chat-theme={settings.data?.theme ?? "violet"}
+        style={chatThemeStyle(settings.data?.theme??"violet")}
         data-stage={thread ? "chat" : classId ? "threads" : "classes"}
       >
         <aside className="en-message-classes">
-          <h2>Your classes</h2>
+          <h2>Class inboxes</h2>
+          {classId&&<select className="en-message-class-select" aria-label="Message class" value={classId} onChange={event=>navigate(event.target.value)}>{classes.data?.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>}
           {classes.isPending ? (
             <LoadingIndicator message="Loading classes"/>
           ) : classes.isError ? (
@@ -122,6 +126,7 @@ export function Inbox() {
                 aria-pressed={c.id === classId}
                 onClick={() => navigate(c.id)}
               >
+                <span className="en-inbox-class-icon" aria-hidden="true">{initials(c.name)}</span>
                 <span>
                   {c.name}
                   <small>
@@ -171,7 +176,7 @@ export function Inbox() {
               Your teacher has paused your messages in this class.
             </p>
           )}
-          {classId&&<div className="space-y-2 border-b border-border p-3"><input aria-label="Search conversations" placeholder="Search names or latest message" value={inboxSearch} onChange={e=>setInboxSearch(e.target.value)} className="w-full min-w-0 rounded-xl border border-border bg-card p-2 text-sm"/><label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={onlyUnread} onChange={e=>setOnlyUnread(e.target.checked)}/>Unread only</label></div>}
+          {classId&&<div className="en-inbox-search-bar"><label className="en-inbox-search"><Search size={16}/><input aria-label="Search conversations" placeholder="Search conversations" value={inboxSearch} onChange={e=>setInboxSearch(e.target.value)}/></label><button type="button" className="en-inbox-unread" aria-pressed={onlyUnread} onClick={()=>setOnlyUnread(value=>!value)}>Unread</button></div>}
           {!classId ? (
             <p className="en-panel-empty">
               Choose a class to view its conversations.
@@ -207,7 +212,7 @@ export function Inbox() {
                   <strong>{c.name}</strong>
                   <p>{c.last_message || "Start the conversation"}</p>
                 </span>
-                {c.unread > 0 && <b className="en-sidebar-count">{c.unread}</b>}
+                <span className="en-conversation-meta">{c.last_at&&<time dateTime={c.last_at}>{new Date(c.last_at).toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"})}</time>}{c.unread > 0 && <b className="en-sidebar-count">{c.unread}</b>}</span>
               </button>
             ))
           )}

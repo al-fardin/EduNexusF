@@ -5,7 +5,8 @@ import {ConversationMute} from "./conversation-tools";
 import { useRealtimeStore } from "@/store/realtime-store";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Palette, Search } from "lucide-react";
+import { Palette, Search } from "lucide-react";
+import { ChatThemePicker } from "./chat-theme-picker";
 import {
   Dialog,
   DialogContent,
@@ -17,14 +18,6 @@ import { messaging, type ChatTheme } from "@/services/messaging";
 import { useAuthStore } from "@/store/auth-store";
 import { examError } from "@/services/exams";
 
-export const chatThemes: { id: ChatTheme; label: string; color: string }[] = [
-  { id: "violet", label: "Violet", color: "#b499f7" },
-  { id: "lavender", label: "Lavender mist", color: "#d0bcf4" },
-  { id: "ocean", label: "Ocean", color: "#77b6d5" },
-  { id: "sage", label: "Sage", color: "#a4bca2" },
-  { id: "rose", label: "Rose", color: "#d7a0b5" },
-  { id: "midnight", label: "Midnight", color: "#576787" },
-];
 export function useMessageSettings(classId: string) {
   const connected = useRealtimeStore((s) => s.connected);
   const user = useAuthStore((s) => s.user?.id);
@@ -53,6 +46,7 @@ export function MessageSettings({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
+  const [draftTheme, setDraftTheme] = useState<ChatTheme|"">("");
   const override = useQuery({
     queryKey: ["message-theme", user, classId, thread],
     queryFn: () => messaging.theme(classId, thread!),
@@ -60,7 +54,7 @@ export function MessageSettings({
     refetchInterval: connected ? false : 5000,
     refetchIntervalInBackground: false,
   });
-  const selected = thread ? override.data?.theme : query.data?.theme;
+  const selected = thread ? override.data?.theme??"" : query.data?.theme??"violet";
   async function save(action: () => Promise<unknown>) {
     setBusy(true);
     setError("");
@@ -74,8 +68,10 @@ export function MessageSettings({
           queryKey: ["message-theme", user, classId],
         }),
       ]);
+      return true;
     } catch (e) {
       setError(examError(e));
+      return false;
     } finally {
       setBusy(false);
     }
@@ -90,10 +86,11 @@ export function MessageSettings({
       <button
         type="button"
         className="en-icon-button"
+        disabled={query.isPending||!!thread&&override.isPending}
         aria-label={
           thread ? "Conversation settings" : "Class messaging settings"
         }
-        onClick={() => setOpen(true)}
+        onClick={() => {setDraftTheme(selected);setOpen(true);}}
       >
         <Palette size={20} />
       </button>
@@ -106,7 +103,7 @@ export function MessageSettings({
           }
         }}
       >
-        <DialogContent className="en-message-settings">
+        <DialogContent className="en-message-settings en-message-settings-studio">
           <DialogHeader>
             <DialogTitle>
               {thread ? "Conversation settings" : "Class messaging"}
@@ -115,11 +112,10 @@ export function MessageSettings({
               {thread
                 ? "Choose a shared background for this conversation."
                 : "Choose the shared default background for this class inbox."}{" "}
-              Everyone in the conversation sees theme changes.
+              Changes are shared with everyone in the conversation.
             </DialogDescription>
           </DialogHeader>
-          {thread && <><ConversationBlock classId={classId} thread={thread}/><ConversationMute classId={classId} thread={thread}/><ConversationLibrary classId={classId} thread={thread}/></>}
-          {thread && (
+          {thread && <details className="en-conversation-details"><summary>Conversation tools</summary><ConversationBlock classId={classId} thread={thread}/><ConversationMute classId={classId} thread={thread}/><ConversationLibrary classId={classId} thread={thread}/>
             <div className="en-conversation-shortcuts">
               <button
                 type="button"
@@ -158,46 +154,15 @@ export function MessageSettings({
                 Starred messages
               </button>
             </div>
-          )}
+          </details>}
           {query.isError ? (
             <p role="alert">{examError(query.error)}</p>
           ) : (
             <>
-              <h3>Background</h3>
-              <div className="en-chat-theme-grid">
-                {chatThemes.map((t) => (
-                  <button
-                    type="button"
-                    key={t.id}
-                    disabled={busy}
-                    aria-pressed={selected === t.id}
-                    onClick={() =>
-                      void save(() => messaging.setTheme(classId, t.id, thread))
-                    }
-                  >
-                    <span style={{ background: t.color }}>
-                      {selected === t.id && <Check size={18} />}
-                    </span>
-                    {t.label}
-                  </button>
-                ))}
-              </div>
-              {thread && (
-                <button
-                  disabled={busy}
-                  className="en-outline-button"
-                  onClick={() =>
-                    void save(() => messaging.setTheme(classId, "", thread))
-                  }
-                >
-                  {!selected
-                    ? "Using class background"
-                    : "Use class background"}
-                </button>
-              )}
+              <ChatThemePicker value={draftTheme} onChange={setDraftTheme} classTheme={query.data?.theme??"violet"} allowInherit={!!thread} disabled={busy||query.isPending||!!thread&&override.isPending}/>
+              {override.isError&&<p role="alert" className="en-chat-error">{examError(override.error)}</p>}
               {query.data?.role === "teacher" && (
-                <section className="en-message-permissions">
-                  <h3>Student messages</h3>
+                <details className="en-message-permissions"><summary>Messaging permissions</summary>
                   {!peerId && (
                     <label className="en-permission-row">
                       <span>
@@ -260,7 +225,7 @@ export function MessageSettings({
                     ))}
                     {students.length === 0 && <p>No matching students.</p>}
                   </div>
-                </section>
+                </details>
               )}
             </>
           )}
@@ -269,6 +234,7 @@ export function MessageSettings({
               {error}
             </p>
           )}
+          <div className="en-theme-apply-bar"><button type="button" className="en-outline-button" disabled={busy} onClick={()=>setOpen(false)}>Cancel</button><button type="button" className="en-solid-button" disabled={busy||query.isPending||query.isError||!!thread&&(override.isPending||override.isError)||draftTheme===selected} onClick={async()=>{if(await save(()=>messaging.setTheme(classId,draftTheme,thread)))setOpen(false);}}>{busy?"Applying…":"Apply background"}</button></div>
         </DialogContent>
       </Dialog>
     </>

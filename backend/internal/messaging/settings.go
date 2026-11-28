@@ -138,7 +138,10 @@ func (h *Handler) StudentPolicy(c *fiber.Ctx) error {
 }
 func validTheme(t string) bool {
 	switch t {
-	case "violet", "lavender", "ocean", "sage", "rose", "midnight":
+	case "violet", "lavender", "ocean", "sage", "rose", "midnight",
+		"deep-sea", "cloud-nine", "midnight-clouds", "blue-nebula", "rose-tide", "pink-pals", "forest-hush", "lavender-peaks",
+		"little-thoughts", "after-hours", "study-club", "neon-notes", "botanical-ink", "candy-hearts", "coffee-break", "paper-planes",
+		"music-room", "moon-cats", "citrus-grove", "tidal-sketch", "sketchbook", "city-lights", "soft-orbits", "daydream":
 		return true
 	}
 	return false
