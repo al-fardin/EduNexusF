@@ -9,16 +9,20 @@ this directory does not change package imports or API routes.
 - `sqlc.yaml`: reads the shared SQL in `../database/` and generates the existing
   `internal/platform/database/sqlc` package.
 
-## Run from the repository root
+## Run locally
 
 ```powershell
-go run ./backend/apps/api
+cd F:\EduNexus\backend
+go run .
 ```
 
-Keep the working directory at the repository root when running the API locally.
-It loads the existing root `.env`, `uploads/` and other relative runtime paths.
-The root Go workspace resolves the module automatically. The local launcher in
-`scripts/dev/start-local.ps1` preserves that working directory too.
+The entry point uses the repository root as its runtime working directory, so
+the existing root `.env`, `uploads/` and relative paths keep working. The original
+`go run ./backend/apps/api` command from the repository root remains supported.
+
+Start infrastructure separately with `docker compose up` from `F:\EduNexus`.
+Start the frontend separately with `npm run dev` from `F:\EduNexus\frontend`.
+The frontend uses port 3000 and proxies API requests to port 8080 by default.
 
 ## Verify
 
