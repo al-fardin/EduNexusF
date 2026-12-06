@@ -507,6 +507,11 @@ export function TeacherMonitorEvidence({
                       {new Date(ev.recorded_at).toLocaleString()}
                     </time>
                   </div>
+                  {!!ev.prior_gap_seconds && !matchedSelection(ev.recorded_at, ev.text) && (
+                    <p className="mt-2 rounded-md border border-amber-500/25 bg-amber-500/10 p-2 text-xs text-amber-800 dark:text-amber-200">
+                      <strong>Review: paste after an activity gap.</strong> This paste followed a recorded gap of about {ev.prior_gap_seconds}s. Clipboard source unknown.
+                    </p>
+                  )}
                   {ev.kind === "exam_paste" &&
                     matchedSelection(ev.recorded_at, ev.text) && (
                       <p className="mt-2 rounded-md border border-emerald-500/25 bg-emerald-500/10 p-2 text-xs text-emerald-800 dark:text-emerald-200">

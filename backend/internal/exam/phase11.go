@@ -286,6 +286,23 @@ func (h *Handler) teacherMonitorAttempt(c *fiber.Ctx) (string, int, error) {
 	}
 	return aid, threshold, nil
 }
+
+// Keep the evidence rows for audit and collapse rapid repeats in the report.
+const monitorReportEvents = `WITH ordered AS (
+      SELECT id,event_kind,source,domain,duration_seconds,COALESCE(reported_at,recorded_at) AS at,event_text,
+      LAG(COALESCE(reported_at,recorded_at)) OVER (
+        PARTITION BY event_kind,event_text,CASE WHEN event_kind='ai_prompt' THEN domain END
+        ORDER BY COALESCE(reported_at,recorded_at),id) AS previous
+      FROM classroom_exam_monitor_events WHERE attempt_id=$1::uuid
+    ), report_events AS (
+      SELECT * FROM ordered
+      WHERE previous IS NULL OR CASE event_kind
+        WHEN 'exam_paste' THEN at-previous>interval '1200 milliseconds'
+        WHEN 'ai_prompt' THEN at-previous>=interval '2 seconds'
+        ELSE true
+      END
+    ) `
+
 func (h *Handler) MonitorReport(c *fiber.Ctx) error {
 	aid, threshold, err := h.teacherMonitorAttempt(c)
 	if err != nil {
@@ -305,34 +322,27 @@ func (h *Handler) MonitorReport(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	err = h.db.QueryRow(c.UserContext(), `SELECT
+	err = h.db.QueryRow(c.UserContext(), monitorReportEvents+`SELECT
       count(*) FILTER(WHERE event_kind='search_query'),
       count(*) FILTER(WHERE event_kind='ai_prompt'),
       count(*) FILTER(WHERE event_kind='exam_paste'),
       count(*) FILTER(WHERE event_kind='external_copy')
-      FROM classroom_exam_monitor_events WHERE attempt_id=$1::uuid`, aid).Scan(&searches, &prompts, &pasted, &copies)
+      FROM report_events`, aid).Scan(&searches, &prompts, &pasted, &copies)
 	if err != nil {
 		return err
 	}
-	// Deduplicate earlier reports as well as preventing duplicate new paste ingestion.
-	// Keep original rows stored for audit; only collapse identical rapid repeats in the view.
-	err = h.db.QueryRow(c.UserContext(), `WITH paste_order AS (
-      SELECT COALESCE(reported_at,recorded_at) AS at,
-      LAG(COALESCE(reported_at,recorded_at)) OVER (
-        PARTITION BY event_text ORDER BY COALESCE(reported_at,recorded_at),id) AS previous
-      FROM classroom_exam_monitor_events WHERE attempt_id=$1::uuid AND event_kind='exam_paste'
-    ) SELECT COUNT(*) FROM paste_order WHERE previous IS NULL OR at-previous>interval '1200 milliseconds'`, aid).Scan(&pasted)
-	if err != nil {
-		return err
-	}
-	rows, err := h.db.Query(c.UserContext(), `WITH ordered AS (
-      SELECT id,event_kind,source,domain,duration_seconds,COALESCE(reported_at,recorded_at) AS at,event_text,
-      LAG(COALESCE(reported_at,recorded_at)) OVER (
-        PARTITION BY event_kind,event_text ORDER BY COALESCE(reported_at,recorded_at),id) AS previous
-      FROM classroom_exam_monitor_events WHERE attempt_id=$1::uuid
-    ) SELECT event_kind,source,COALESCE(domain,''),duration_seconds,at,COALESCE(event_text,'')
-      FROM ordered WHERE event_kind<>'exam_paste' OR previous IS NULL OR at-previous>interval '1200 milliseconds'
-      ORDER BY at DESC LIMIT 120`, aid)
+	rows, err := h.db.Query(c.UserContext(), monitorReportEvents+`SELECT
+      ev.event_kind,ev.source,COALESCE(ev.domain,''),ev.duration_seconds,ev.at,COALESCE(ev.event_text,''),
+      COALESCE(prior_gap.duration_seconds,0)
+      FROM (SELECT * FROM report_events ORDER BY at DESC,id DESC LIMIT 120) ev
+      LEFT JOIN LATERAL (
+        SELECT gap.duration_seconds FROM report_events gap
+        WHERE ev.event_kind='exam_paste'
+          AND gap.event_kind IN ('exam_tab_returned','session_interruption')
+          AND gap.at BETWEEN ev.at-interval '30 seconds' AND ev.at
+        ORDER BY gap.at DESC,gap.id DESC LIMIT 1
+      ) prior_gap ON true
+      ORDER BY ev.at DESC,ev.id DESC`, aid)
 	if err != nil {
 		return err
 	}
@@ -340,12 +350,16 @@ func (h *Handler) MonitorReport(c *fiber.Ctx) error {
 	events := make([]fiber.Map, 0)
 	for rows.Next() {
 		var kind, source, domain, evidenceText string
-		var dur int
+		var dur, priorGap int
 		var at time.Time
-		if err = rows.Scan(&kind, &source, &domain, &dur, &at, &evidenceText); err != nil {
+		if err = rows.Scan(&kind, &source, &domain, &dur, &at, &evidenceText, &priorGap); err != nil {
 			return err
 		}
-		events = append(events, fiber.Map{"kind": kind, "source": source, "domain": domain, "duration_seconds": dur, "recorded_at": at, "text": evidenceText})
+		event := fiber.Map{"kind": kind, "source": source, "domain": domain, "duration_seconds": dur, "recorded_at": at, "text": evidenceText}
+		if priorGap >= 10 {
+			event["prior_gap_seconds"] = priorGap
+		}
+		events = append(events, event)
 	}
 	if err = rows.Err(); err != nil {
 		return err
