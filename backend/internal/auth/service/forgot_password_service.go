@@ -3,7 +3,6 @@ package service
 import (
 	"context"
 	"errors"
-	"html"
 	"time"
 
 	"github.com/edunexus/edunexus/internal/auth/dto"
@@ -62,18 +61,16 @@ func (s *UserService) ForgotPassword(
 	query := page.Query()
 	query.Set("token", token)
 	page.RawQuery = query.Encode()
-	link := html.EscapeString(page.String())
-
-	body := `
-<h2>Reset your password</h2>
-<p>Click the link below to reset your password.</p>
-<p><a href="` + link + `">Reset Password</a></p>
-`
-
 	if err := s.mailer.Send(
 		user.Email,
-		"Reset your password",
-		body,
+		"Reset your EduNexus password",
+		accountEmail(
+			page.String(),
+			"Reset your password",
+			"We received a request to reset the password for your EduNexus account. Use the button below to set a new password.",
+			"Reset password",
+			"If you did not request a password reset, you can ignore this email. Your current password will remain active.",
+		),
 	); err != nil {
 		return err
 	}

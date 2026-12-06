@@ -3,9 +3,10 @@
 import { LoadingIcon } from "@/components/ui/loading-indicator";
 import {AuthTransition} from "@/components/auth/auth-transition";
 import { AuthBrand } from "@/components/auth/auth-brand";
+import { AuthPasswordInput } from "@/components/auth/auth-password-input";
 import axios from "axios";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ChangeEvent } from "react";
 
 import { authService } from "@/services/auth";
 
@@ -227,6 +228,21 @@ function FormField({
   value: string;
   onChange: (value: string) => void;
 }) {
+  const passwordField = type === "password";
+  const inputProps = {
+    id,
+    name: id,
+    required: id !== "phone",
+    minLength: passwordField ? 8 : id === "username" ? 3 : undefined,
+    maxLength: passwordField ? 72 : id === "username" ? 30 : undefined,
+    value,
+    placeholder,
+    autoComplete: passwordField ? "new-password"
+      : ({ firstName: "given-name", lastName: "family-name", username: "username", email: "email", phone: "tel" } as Record<string, string>)[id],
+    onChange: (event: ChangeEvent<HTMLInputElement>) => onChange(event.target.value),
+    className: "w-full rounded-xl border border-border px-4 py-3 outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10",
+  };
+
   return (
     <div>
       <label
@@ -236,24 +252,7 @@ function FormField({
         {label}
       </label>
 
-      <input
-        id={id}
-        name={id}
-        type={type}
-        required={id !== "phone"}
-        minLength={type === "password" ? 8 : id === "username" ? 3 : undefined}
-        maxLength={type === "password" ? 72 : id === "username" ? 30 : undefined}
-        value={value}
-        placeholder={placeholder}
-        autoComplete={
-          type === "password" ? "new-password"
-            : ({ firstName: "given-name", lastName: "family-name", username: "username", email: "email", phone: "tel" } as Record<string, string>)[id]
-        }
-        onChange={(event) =>
-          onChange(event.target.value)
-        }
-        className="w-full rounded-xl border border-border px-4 py-3 outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10"
-      />
+      {passwordField ? <AuthPasswordInput {...inputProps} /> : <input {...inputProps} type={type} />}
     </div>
   );
 }

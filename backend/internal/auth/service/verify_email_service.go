@@ -3,7 +3,6 @@ package service
 import (
 	"context"
 	"errors"
-	"html"
 	"net/url"
 	"strings"
 	"time"
@@ -173,17 +172,9 @@ func (s *UserService) ResendVerification(
 	}
 
 	page.RawQuery = url.Values{"token": {token}}.Encode()
-	link := html.EscapeString(page.String())
-
-	body := `
-<h2>Verify your email</h2>
-<p>Click below to verify your email.</p>
-<p><a href="` + link + `">Verify Email</a></p>
-`
-
 	return s.mailer.Send(
 		user.Email,
-		"Verify your email",
-		body,
+		verificationEmailSubject,
+		verificationEmail(page.String()),
 	)
 }

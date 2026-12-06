@@ -3,7 +3,6 @@ package service
 import (
 	"context"
 	"errors"
-	"html"
 	"net/url"
 	"strings"
 	"time"
@@ -126,33 +125,12 @@ func (s *UserService) Register(
 
 	// Send verification email.
 	page.RawQuery = url.Values{"token": {token}}.Encode()
-	link := html.EscapeString(page.String())
-
-	body := `
-<h2>Welcome to EduNexus</h2>
-
-<p>Thank you for registering.</p>
-
-<p>Please click the button below to verify your email address.</p>
-
-<p>
-	<a href="` + link + `" style="padding:12px 20px;background:#2563eb;color:white;text-decoration:none;border-radius:6px;">
-		Verify Email
-	</a>
-</p>
-
-<p>If the button doesn't work, copy this link into your browser:</p>
-
-<p>` + link + `</p>
-
-<p>This verification link will expire in 24 hours.</p>
-`
 
 	if s.mailer != nil {
 		_ = s.mailer.Send(
 			user.Email,
-			"Verify your EduNexus account",
-			body,
+			verificationEmailSubject,
+			verificationEmail(page.String()),
 		)
 	}
 

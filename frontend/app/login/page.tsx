@@ -4,6 +4,7 @@ import {signInDestination} from "@/lib/return-path";
 
 import {AuthTransition} from "@/components/auth/auth-transition";
 import { AuthBrand } from "@/components/auth/auth-brand";
+import { AuthPasswordInput } from "@/components/auth/auth-password-input";
 import axios from "axios";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -186,10 +187,9 @@ export default function LoginPage() {
               className="mb-2 block text-sm font-medium text-foreground"
             ><Localized>Password</Localized></label>
 
-            <input
+            <AuthPasswordInput
               id="password"
               name="password"
-              type="password"
               required
               autoComplete="current-password"
               placeholder="Enter your password"
