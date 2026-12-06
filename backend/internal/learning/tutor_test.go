@@ -19,11 +19,15 @@ func TestTutorProviderRequestAndCitations(t *testing.T) {
 		if payload["store"] != false {
 			t.Error("provider storage enabled")
 		}
+		reasoning, _ := payload["reasoning"].(map[string]any)
+		if payload["max_output_tokens"] != float64(4096) || reasoning["effort"] != "low" {
+			t.Errorf("unexpected Terra output settings: %v, %v", payload["max_output_tokens"], reasoning)
+		}
 		output := `{"answer":"Use the definition from the notes.","source_ids":["known","invented"]}`
 		json.NewEncoder(w).Encode(map[string]any{"status": "completed", "output": []any{map[string]any{"type": "message", "content": []any{map[string]any{"type": "output_text", "text": output}}}}})
 	}))
 	defer server.Close()
-	answer, citations, err := generateTutorAnswer(context.Background(), server.Client(), server.URL, "test-key", "test-model", "class", "Explain", []TutorSource{{ID: "known", Title: "Notes", Kind: "text", Content: "A useful classroom definition."}})
+	answer, citations, err := generateTutorAnswer(context.Background(), server.Client(), server.URL, "test-key", "gpt-5.6-terra", "class", "Explain", []TutorSource{{ID: "known", Title: "Notes", Kind: "text", Content: "A useful classroom definition."}})
 	if err != nil {
 		t.Fatal(err)
 	}
