@@ -5,6 +5,7 @@ import { ChevronRight, Eye, EyeOff, X } from "lucide-react";
 import { motion } from "framer-motion";
 
 import { type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 import { getPasswordStrength } from "./settings-utils";
 export function SettingsActionCard({
@@ -66,7 +67,7 @@ export function SettingsModal({
   children: ReactNode;
   onClose: () => void;
 }) {
-  return (
+  return createPortal(
     <motion.div
       initial={{
         opacity: 0,
@@ -133,7 +134,8 @@ export function SettingsModal({
 
         <div className="p-6 sm:p-8">{children}</div>
       </motion.section>
-    </motion.div>
+    </motion.div>,
+    document.body,
   );
 }
 
